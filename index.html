@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>實驗數據分析助手</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- 左側控制面板 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>📊 實驗分析工具</h1>
+            </div>
+
+            <!-- 數據輸入區 -->
+            <section class="control-section">
+                <h3>📁 數據輸入</h3>
+                
+                <div class="input-area">
+                    <div class="drop-zone" id="dropZone">
+                        <p>拖放 CSV 檔案到此處</p>
+                        <span>或點選下方選項</span>
+                    </div>
+                    <input type="file" id="fileInput" accept=".csv" hidden>
+                </div>
+
+                <div class="divider">或</div>
+
+                <textarea 
+                    id="csvTextInput" 
+                    placeholder="直接貼上 CSV 文本&#10;例：&#10;名稱,銷售額,地區&#10;產品A,1000,北方&#10;產品B,1500,南方"
+                    rows="6"
+                ></textarea>
+
+                <button id="parseButton" class="btn btn-primary">
+                    ✓ 解析數據
+                </button>
+            </section>
+
+            <!-- 實驗類型選擇 -->
+            <section class="control-section">
+                <h3>🧪 實驗類型</h3>
+                <select id="experimentType">
+                    <option value="ab-test">A/B 測試</option>
+                    <option value="before-after">前後測對比</option>
+                    <option value="multivariate">多變量分析</option>
+                    <option value="correlation">相關性分析</option>
+                </select>
+            </section>
+
+            <!-- 參數設定 -->
+            <section class="control-section">
+                <h3>⚙️ 參數設置</h3>
+                
+                <div class="param-group">
+                    <label for="confidenceLevel">信賴區間 (%)</label>
+                    <input 
+                        type="number" 
+                        id="confidenceLevel" 
+                        value="95" 
+                        min="50" 
+                        max="99.9" 
+                        step="0.1"
+                    >
+                </div>
+
+                <div class="param-group">
+                    <label for="aiModel">AI 模型</label>
+                    <select id="aiModel">
+                        <option value="gpt-4">GPT-4</option>
+                        <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                        <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
+                    </select>
+                </div>
+
+                <div class="param-group">
+                    <label for="apiKey">OpenAI API Key</label>
+                    <input 
+                        type="password" 
+                        id="apiKey" 
+                        placeholder="sk-..."
+                    >
+                    <small>您的 API 密鑰僅在本地存儲，不會被傳送</small>
+                </div>
+            </section>
+
+            <!-- 操作按鈕 -->
+            <section class="control-section">
+                <button id="analyzeButton" class="btn btn-success btn-large">
+                    🚀 開始分析
+                </button>
+                <button id="resetButton" class="btn btn-secondary">
+                    🔄 重置
+                </button>
+            </section>
+
+            <!-- 狀態指示 -->
+            <div class="status-indicator" id="statusIndicator">
+                準備就緒
+            </div>
+        </aside>
+
+        <!-- 右側結果看板 -->
+        <main class="main-panel">
+            <div class="panel-header">
+                <h2>分析結果</h2>
+            </div>
+
+            <!-- 分頁標籤 -->
+            <div class="tabs">
+                <button class="tab-button active" data-tab="preview">
+                    📋 數據預覽
+                </button>
+                <button class="tab-button" data-tab="chart">
+                    📈 圖表視覺化
+                </button>
+                <button class="tab-button" data-tab="report">
+                    📄 分析報告
+                </button>
+            </div>
+
+            <!-- 分頁內容 -->
+            <div class="tabs-content">
+                <!-- 數據預覽分頁 -->
+                <div class="tab-content active" id="preview">
+                    <div class="content-inner">
+                        <h3>原始數據</h3>
+                        <div id="dataPreviewContainer" class="table-container">
+                            <p class="placeholder">尚未上傳數據</p>
+                        </div>
+                        <div class="data-stats" id="dataStats"></div>
+                    </div>
+                </div>
+
+                <!-- 圖表視覺化分頁 -->
+                <div class="tab-content" id="chart">
+                    <div class="content-inner">
+                        <h3>視覺化圖表</h3>
+                        <div class="chart-controls">
+                            <label for="chartType">圖表類型：</label>
+                            <select id="chartType">
+                                <option value="auto">自動選擇</option>
+                                <option value="line">折線圖</option>
+                                <option value="bar">長條圖</option>
+                                <option value="scatter">散佈圖</option>
+                                <option value="pie">圓餅圖</option>
+                            </select>
+                        </div>
+                        <div id="chartContainer" class="chart-container">
+                            <canvas id="mainChart"></canvas>
+                        </div>
+                        <div class="chart-stats" id="chartStats"></div>
+                    </div>
+                </div>
+
+                <!-- 分析報告分頁 -->
+                <div class="tab-content" id="report">
+                    <div class="content-inner">
+                        <h3>統計分析報告</h3>
+                        
+                        <!-- 統計指標 -->
+                        <div class="report-section">
+                            <h4>📊 統計指標</h4>
+                            <div class="stats-grid" id="statisticsGrid">
+                                <p class="placeholder">尚未進行分析</p>
+                            </div>
+                        </div>
+
+                        <!-- AI 報告生成 -->
+                        <div class="report-section">
+                            <h4>🤖 AI 智慧洞察</h4>
+                            <button id="generateAIReport" class="btn btn-info">
+                                ✨ 生成 AI 報告
+                            </button>
+                            <div id="aiReportContainer" class="ai-report-container"></div>
+                        </div>
+
+                        <!-- 文字結論 -->
+                        <div class="report-section">
+                            <h4>📝 實驗結論</h4>
+                            <div id="conclusionBox" class="conclusion-box">
+                                <p class="placeholder">分析後將顯示結論</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 加載指示器 -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+        <p>處理中...</p>
+    </div>
+
+    <!-- 提示訊息 -->
+    <div id="notification" class="notification hidden"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
